@@ -1,37 +1,55 @@
-﻿using System;
+using System;
 using System.Data;
-using System.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 
 class Program
 {
     static void Main()
     {
-        string cs = @"Data Source=.\SQLEXPRESS01;
-        Initial Catalog=StudentDB;
-        Integrated Security=True;
-        TrustServerCertificate=True";
+        // Change the server name if your SQL Server instance is different.
+        string connectionString =
+            @"Server=.\SQLEXPRESS01;Database=StudentDB;Trusted_Connection=True;TrustServerCertificate=True;";
 
-        SqlConnection con = new SqlConnection(cs);
+        using SqlConnection connection = new SqlConnection(connectionString);
 
-        SqlDataAdapter da = new SqlDataAdapter(
-            "SELECT * FROM Students", con);
+        string query = "SELECT StudentID, StudentName, Department, Age FROM Students";
 
-        SqlCommandBuilder cb = new SqlCommandBuilder(da);
+        using SqlDataAdapter adapter = new SqlDataAdapter(query, connection);
+        using SqlCommandBuilder builder = new SqlCommandBuilder(adapter);
 
-        DataTable dt = new DataTable();
-        da.Fill(dt);
+        DataTable students = new DataTable();
+        adapter.Fill(students);
 
-        DataRow row = dt.NewRow();
-        row["StudentID"] = 4;
-        row["StudentName"] = "Fatima";
-        row["Department"] = "IT";
-        row["Age"] = 20;
+        // INSERT: add a new student.
+        DataRow newStudent = students.NewRow();
+        newStudent["StudentID"] = 4;
+        newStudent["StudentName"] = "Fatima";
+        newStudent["Department"] = "IT";
+        newStudent["Age"] = 20;
+        students.Rows.Add(newStudent);
 
-        dt.Rows.Add(row);
+        // UPDATE: change Ahmed's age.
+        students.Rows[0]["Age"] = 24;
 
-        da.Update(dt);
+        // DELETE: remove Amina (the second original row).
+        students.Rows[1].Delete();
 
-        Console.WriteLine("Student Added Successfully!");
+        // Save all changes to SQL Server.
+        adapter.Update(students);
+
+        Console.WriteLine("Changes saved successfully!");
+        Console.WriteLine("\nStudents currently in the database:");
+
+        // Read the latest records again for display.
+        students.Clear();
+        adapter.Fill(students);
+
+        foreach (DataRow student in students.Rows)
+        {
+            Console.WriteLine(
+                $"{student["StudentID"]} - {student["StudentName"]} - " +
+                $"{student["Department"]} - {student["Age"]}");
+        }
 
         Console.ReadKey();
     }
